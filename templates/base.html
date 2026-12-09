@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MCA Nexus AI{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <meta name="theme-color" content="#0b1530">
+  <link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body { background:#0a1226; color:#e5ecff; }
+    .card { background:#101c3a; border:1px solid #243459; border-radius:14px; padding:16px; }
+    .tag { padding:2px 10px; border-radius:999px; font-size:12px; }
+  </style>
+</head>
+<body class="min-h-screen">
+  {% if session.get('uid') %}
+  <header class="flex items-center justify-between px-5 py-3 border-b border-slate-700">
+    <div><span class="font-bold text-lg">MCA Nexus AI</span>
+      <span class="text-xs text-slate-400 ml-2">DSU MCA Department</span></div>
+    <div class="text-sm">{{ session['name'] }} · <a class="text-sky-400" href="{{ url_for('logout') }}">Logout</a></div>
+  </header>
+  {% endif %}
+  <main class="p-4 max-w-6xl mx-auto">{% block body %}{% endblock %}</main>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+</body>
+</html>

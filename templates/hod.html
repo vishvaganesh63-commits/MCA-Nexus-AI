@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card mb-4"><h1 class="text-xl font-bold">HOD / Placement Cell: Department Placement Analytics</h1></div>
+<div id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4"></div>
+
+<div class="grid md:grid-cols-3 gap-4 mb-4">
+  <div class="card"><h2 class="font-semibold mb-2">Placement Readiness Distribution</h2><canvas id="dist"></canvas></div>
+  <div class="card"><h2 class="font-semibold mb-2">Top In-Demand Skills (job postings)</h2><canvas id="skills"></canvas></div>
+  <div class="card"><h2 class="font-semibold mb-2">Job Role-wise Match Score</h2><canvas id="roles"></canvas></div>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4">
+  <div class="card md:col-span-2 overflow-x-auto"><h2 class="font-semibold mb-2">Student Placement Readiness (lowest first)</h2>
+    <table class="w-full text-sm"><thead class="text-slate-400 text-left"><tr>
+      <th>Reg No</th><th>Name</th><th>Best Role</th><th>Match</th><th>Readiness</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">Job Role Management</h2>
+    <form method="post" action="/hod/jobs" class="space-y-2">
+      <input name="title" placeholder="Job title" required class="w-full p-2 text-sm rounded bg-slate-900 border border-slate-600">
+      <textarea name="description" rows="3" placeholder="Job description" class="w-full p-2 text-sm rounded bg-slate-900 border border-slate-600"></textarea>
+      <input name="skills" placeholder="Skills, comma separated (python, sql)" required class="w-full p-2 text-sm rounded bg-slate-900 border border-slate-600">
+      <button class="px-3 py-1 rounded bg-sky-600 text-sm">Add Job Role</button></form>
+    <ul id="jobs" class="text-xs text-slate-300 mt-3 space-y-1"></ul></div>
+</div>
+
+<script>
+const stat = (label, val, c) => `<div class="card"><p class="text-sm text-slate-400">${label}</p><p class="text-3xl font-bold ${c}">${val}</p></div>`;
+const badge = s => s === 'Ready' ? 'bg-emerald-700' : s === 'At Risk' ? 'bg-yellow-700' : 'bg-red-700';
+fetch('/api/hod/summary').then(r => r.json()).then(d => {
+  const pct = n => d.total ? Math.round(100 * n / d.total) + '%' : '0%';
+  document.getElementById('stats').innerHTML =
+    stat('Total Students', d.total, '') + stat('Ready for Placement', d.dist['Ready'] + ' (' + pct(d.dist['Ready']) + ')', 'text-emerald-400') +
+    stat('At Risk', d.dist['At Risk'] + ' (' + pct(d.dist['At Risk']) + ')', 'text-yellow-400') +
+    stat('Not Ready', d.dist['Not Ready'] + ' (' + pct(d.dist['Not Ready']) + ')', 'text-red-400');
+  new Chart(document.getElementById('dist'), { type: 'doughnut', data: { labels: Object.keys(d.dist),
+    datasets: [{ data: Object.values(d.dist), backgroundColor: ['#34d399', '#fbbf24', '#f87171'], borderWidth: 0 }] },
+    options: { cutout: '65%', plugins: { legend: { labels: { color: '#cbd5e1' } } } } });
+  const axes = { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, max: 100 } };
+  new Chart(document.getElementById('skills'), { type: 'bar', data: { labels: d.top_skills.map(s => s[0]),
+    datasets: [{ data: d.top_skills.map(s => s[1]), backgroundColor: '#38bdf8' }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { max: 100, ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } } });
+  new Chart(document.getElementById('roles'), { type: 'bar', data: { labels: d.role_avg.map(r => r.title),
+    datasets: [{ data: d.role_avg.map(r => r.avg), backgroundColor: '#818cf8' }] },
+    options: { plugins: { legend: { display: false } }, scales: axes } });
+  document.getElementById('rows').innerHTML = d.at_risk.map(s =>
+    `<tr class="border-t border-slate-700"><td>${s.reg_no}</td><td>${s.name}</td><td>${s.role}</td><td>${s.match}%</td>
+     <td>${s.overall}%</td><td><span class="tag ${badge(s.status)}">${s.status}</span></td></tr>`).join('');
+  document.getElementById('jobs').innerHTML = d.jobs.map(j => `<li><b>${j.title}</b>: ${j.skills.join(', ')}</li>`).join('');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+CREATE DATABASE IF NOT EXISTS mca_nexus CHARACTER SET utf8mb4;
+USE mca_nexus;
+
+DROP TABLE IF EXISTS job_role_skills;
+DROP TABLE IF EXISTS student_skills;
+DROP TABLE IF EXISTS resumes;
+DROP TABLE IF EXISTS student_profiles;
+DROP TABLE IF EXISTS job_roles;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('student','hod') NOT NULL DEFAULT 'student',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE student_profiles (
+  user_id INT PRIMARY KEY,
+  reg_no VARCHAR(20) NOT NULL,
+  year TINYINT NOT NULL DEFAULT 2,
+  cgpa DECIMAL(4,2) NOT NULL DEFAULT 0,
+  projects_count INT NOT NULL DEFAULT 0,
+  experience_months INT NOT NULL DEFAULT 0,
+  communication_score INT NOT NULL DEFAULT 50,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE student_skills (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  skill VARCHAR(50) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE resumes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  filename VARCHAR(200),
+  resume_text MEDIUMTEXT NOT NULL,
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE job_roles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  description TEXT NOT NULL
+);
+
+CREATE TABLE job_role_skills (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  job_id INT NOT NULL,
+  skill VARCHAR(50) NOT NULL,
+  FOREIGN KEY (job_id) REFERENCES job_roles(id) ON DELETE CASCADE
+);

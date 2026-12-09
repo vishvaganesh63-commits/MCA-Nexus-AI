@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="max-w-sm mx-auto mt-16 card">
+  <h1 class="text-xl font-bold mb-1">MCA Nexus AI</h1>
+  <p class="text-sm text-slate-400 mb-4">AI-Powered Placement Readiness &amp; Resume Matching</p>
+  {% for m in get_flashed_messages() %}<p class="text-red-400 text-sm mb-2">{{ m }}</p>{% endfor %}
+  <form method="post" class="space-y-3">
+    <input name="email" type="email" placeholder="Email" required class="w-full p-2 rounded bg-slate-900 border border-slate-600">
+    <input name="password" type="password" placeholder="Password" required class="w-full p-2 rounded bg-slate-900 border border-slate-600">
+    <button class="w-full py-2 rounded bg-sky-600 hover:bg-sky-500 font-semibold">Login</button>
+  </form>
+  <p class="text-xs text-slate-500 mt-4">Demo: priya@dsu.edu / student123 · hod@dsu.edu / hod123</p>
+</div>
+{% endblock %}

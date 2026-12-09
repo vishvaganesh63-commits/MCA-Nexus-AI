@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card mb-4"><h1 class="text-xl font-bold" id="hello">Hello!</h1>
+  <p class="text-sm text-slate-400">Your placement readiness snapshot and personalized suggestions.</p></div>
+
+<div class="grid md:grid-cols-3 gap-4">
+  <div class="card"><h2 class="font-semibold mb-2">Placement Readiness Score</h2>
+    <div class="w-48 mx-auto relative"><canvas id="donut"></canvas>
+      <div id="overall" class="absolute inset-0 flex items-center justify-center text-3xl font-bold"></div></div>
+    <ul id="components" class="text-sm mt-3 space-y-1"></ul></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">Top Recommended Job Roles</h2><div id="roles" class="space-y-2"></div></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">Resume vs Job Description</h2>
+    <div id="matchbox" class="text-sm space-y-1"></div>
+    <form method="post" action="/student/resume" enctype="multipart/form-data" class="mt-4 space-y-2">
+      <p class="text-xs text-slate-400">Upload resume (.pdf / .txt) or paste text. <span id="resumeName"></span></p>
+      <input type="file" name="file" class="text-xs">
+      <textarea name="resume_text" rows="3" placeholder="...or paste resume text" class="w-full p-2 text-xs rounded bg-slate-900 border border-slate-600"></textarea>
+      <button class="px-3 py-1 rounded bg-sky-600 text-sm">Analyze Resume</button></form></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">Skill Gap Analysis</h2>
+    <p class="text-xs text-slate-400 mb-2" id="gapTitle"></p><div id="missing" class="flex flex-wrap gap-2"></div></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">AI-Powered Resume Suggestions</h2>
+    <ul id="tips" class="text-sm space-y-2 list-disc pl-5"></ul></div>
+
+  <div class="card"><h2 class="font-semibold mb-2">Ask Your AI Assistant</h2>
+    <p class="text-sm mb-3">Want a learning roadmap for your best-fit role?</p>
+    <button onclick="loadRoadmap()" class="px-3 py-1 rounded bg-emerald-600 text-sm">Show me the roadmap</button>
+    <ol id="roadmap" class="text-sm mt-3 list-decimal pl-5 space-y-1"></ol></div>
+</div>
+
+<script>
+const color = r => r.includes('Low') ? 'bg-emerald-600' : r.includes('Medium') ? 'bg-yellow-600' : 'bg-red-600';
+fetch('/api/student/summary').then(r => r.json()).then(d => {
+  document.getElementById('hello').textContent = 'Hello ' + d.name + '! (' + d.reg_no + ')';
+  document.getElementById('overall').textContent = d.readiness.overall + '%';
+  document.getElementById('resumeName').textContent = d.resume ? 'Current: ' + d.resume : '';
+  const comp = d.readiness.components;
+  document.getElementById('components').innerHTML = Object.entries(comp)
+    .map(([k, v]) => `<li class="flex justify-between"><span>${k}</span><b>${v}%</b></li>`).join('');
+  new Chart(document.getElementById('donut'), { type: 'doughnut',
+    data: { labels: Object.keys(comp), datasets: [{ data: Object.values(comp),
+      backgroundColor: ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f472b6'], borderWidth: 0 }] },
+    options: { cutout: '72%', plugins: { legend: { display: false } } } });
+  document.getElementById('roles').innerHTML = d.matches.map(m =>
+    `<div class="flex justify-between items-center bg-slate-900 rounded p-2 text-sm">
+       <span>${m.title}</span><span>${m.score}% <span class="tag ${color(m.risk)}">${m.risk}</span></span></div>`).join('');
+  const b = d.best;
+  document.getElementById('matchbox').innerHTML = `<p class="text-3xl font-bold">${b.score}%</p>
+    <p>Best fit: <b>${b.title}</b></p><p>Matched skills: ${b.matched.length} / ${b.required}</p>
+    <p>Missing skills: ${b.missing.length} / ${b.required}</p><p>Additional skills: ${b.extra}</p>`;
+  document.getElementById('gapTitle').textContent = 'Missing skills for ' + b.title + ' role';
+  document.getElementById('missing').innerHTML = b.missing.length
+    ? b.missing.map(s => `<span class="tag bg-red-900 border border-red-500">${s}</span>`).join('')
+    : '<span class="text-emerald-400 text-sm">No gaps. Great job!</span>';
+  document.getElementById('tips').innerHTML = d.suggestions.map(t => `<li>${t}</li>`).join('');
+});
+function loadRoadmap() {
+  fetch('/api/student/roadmap').then(r => r.json()).then(d => {
+    document.getElementById('roadmap').innerHTML = d.steps.map(s => `<li>${s}</li>`).join('');
+  });
+}
+</script>
+{% endblock %}
